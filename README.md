@@ -1,8 +1,8 @@
 # RS Components UK Scraper
 
-An asynchronous Python scraper that extracts product data from the sensors category on [RS Components UK](https://uk.rs-online.com) through its GraphQL endpoint.
+An asynchronous Python scraper that extracts product data from the sensors category on [RS Components UK](https://uk.rs-online.com) through its GraphQL endpoint, bypassing Akamai Bot Manager protection.
 
-The scraper reverse-engineers the site's GraphQL requests to retrieve structured product information directly from the API rather than scraping rendered HTML pages.
+The scraper reverse-engineers the site's API to retrieve structured product information directly rather than scraping rendered HTML pages.
 
 The Sensors category spans 2,273 pages with 20 listings per page, giving a theoretical total of 45,460 listings. After deduplicating by product ID, a full run returns 38,139 unique products.
 
@@ -13,18 +13,13 @@ It uses asynchronous HTTP requests, concurrent pagination, rate limiting, automa
 ## Features
 
 - GraphQL API reverse engineering.
-- Asynchronous HTTP requests using `curl_cffi` (`AsyncSession`).
-- Chrome browser impersonation (TLS and HTTP/2 handshake).
-- Session cookie management through environment variables.
-- Concurrent page scraping using `asyncio.gather()`.
-- Concurrency control using `asyncio.Semaphore`.
-- Request rate limiting using `aiolimiter`.
-- Automatic retries for failed requests.
-- Automatic pagination based on API response metadata.
+- Asynchronous HTTP requests using `curl_cffi`.
+- Chrome browser impersonation (TLS and HTTP/2 fingerprinting).
+- Bypasses Akamai Bot Manager. 
+- Controlled concurrency, rate limiting and automatic retries for reliable collection.
 - Structured product extraction.
 - CSV data export using `pandas`.
 - Logging to both terminal and file.
-- Raw API response inspection and JSON export.
 
 ## How the scraper works
 
@@ -32,17 +27,11 @@ The scraper follows these steps:
 
 - Initialises an asynchronous HTTP session with Chrome impersonation.
 - Loads cookies from `.env` and updates session headers.
-- Sends an initial request for page 1.
-- Reads `lastPage` from the first response so it knows how many pages to fetch
-- Creates concurrent requests for the remaining pages.
-- Uses a semaphore to limit concurrent requests to 10.
-- Uses an asynchronous rate limiter to cap requests at 5 per second.
-- Retries failed requests up to three times before giving up, with 1 second delay between attempts.
-- Extracts product attributes from each page.
+- Retrieves pagination metadata from the API.
+- Fetches product data across pages using controlled concurrency, rate limiting and automatic retries.
 - Deduplicates products by `prod_id`.
 - Exports the extracted dataset to CSV.
 - Logs every page to the terminal and to `rs_scraper.log`
-- Failed requests are logged, and unsuccessful pages do not prevent the remaining pages from being processed.
 
 <img width="2736" height="1728" alt="Screenshot 2026-11-26 122440" src="https://github.com/user-attachments/assets/6db4192f-91b9-40fd-8c9c-0933d89bbe59" />
 
@@ -158,10 +147,6 @@ Once scraping is complete, the extracted product dataset is saved as:
 sensors.csv
 ```
 
-## About dumps.py
-
-During API reverse engineering, I used `dumps.py` to dump a raw API response into `rs.json` so I could inspect its structure. This made it easier to examine the nested JSON, identify product attributes, and understand the API response. I also used it to save my cookies into `.env`. I wrote it before making the scraper async, so it only works with my older synchronous version of `rs.py`. It isn't needed to run the scraper.
-
 ## Notes
 
 - The scraper targets RS Components UK's GraphQL endpoint.
@@ -171,4 +156,4 @@ During API reverse engineering, I used `dumps.py` to dump a raw API response int
 - HTTP failures, including intermittent 502 responses, are handled through automatic retries.
 - The scraper uses concurrent requests to improve extraction efficiency while controlling request frequency.
 - `.env` and all CSV/JSON files are gitignored. Don't commit your cookies.
-- This is for learning and personal use. Check the site's terms before scraping at scale.
+- Check the site's terms before scraping at scale.
