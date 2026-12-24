@@ -6,7 +6,7 @@ The scraper reverse-engineers the site's API to retrieve structured product info
 
 The Sensors category spans 2,273 pages with 20 listings per page, giving a theoretical total of 45,460 listings. After deduplicating by product ID, a full run returns 38,139 unique products.
 
-I first assumed the gap was caused by failed pages but it wasn't. Temporary 502 errors and empty responses are retried automatically, and every page eventually recovered. The difference comes from duplicate products appearing on more than one page.
+Temporary 502 errors and empty responses are retried automatically, and every page eventually recovered. The difference comes from duplicate products appearing on more than one page.
 
 It uses asynchronous HTTP requests, concurrent pagination, rate limiting, automatic retries, and product deduplication to handle large category datasets efficiently.
 
@@ -15,7 +15,6 @@ It uses asynchronous HTTP requests, concurrent pagination, rate limiting, automa
 - GraphQL API reverse engineering.
 - Asynchronous HTTP requests using `curl_cffi`.
 - Chrome browser impersonation (TLS and HTTP/2 fingerprinting).
-- Bypasses Akamai Bot Manager. 
 - Controlled concurrency, rate limiting and automatic retries for reliable collection.
 - Structured product extraction.
 - CSV data export using `pandas`.
@@ -25,11 +24,10 @@ It uses asynchronous HTTP requests, concurrent pagination, rate limiting, automa
 
 The scraper follows these steps:
 
-- Initialises an asynchronous HTTP session with Chrome impersonation.
-- Loads cookies from `.env` and updates session headers.
+- Initialises an asynchronous HTTP session.
 - Retrieves pagination metadata from the API.
 - Fetches product data across pages using controlled concurrency, rate limiting and automatic retries.
-- Deduplicates products by `prod_id`.
+- Deduplicates products by `Product ID`.
 - Exports the extracted dataset to CSV.
 - Logs every page to the terminal and to `rs_scraper.log`
 
@@ -98,20 +96,11 @@ RS-Components-Scraper/
 │
 ├── rs.py
 ├── dumps.py
-├── rs.json
 ├── sensors.csv
 ├── rs_scraper.log
-├── .env
 ├── .gitignore
 └── README.md
 ```
-
-- `rs.py`: Main asynchronous scraper.
-- `dumps.py`: Utility used during API reverse engineering to capture and export raw GraphQL responses.
-- `rs.json`: Formatted raw GraphQL response.
-- `sensors.csv`: Extracted product dataset.
-- `rs_scraper.log`: Scraping logs.
-- `.env`: Stores session cookies.
 
 ## Installation
 
@@ -120,18 +109,6 @@ Install the required dependencies:
 ```bash
 pip install curl_cffi aiolimiter pandas python-dotenv
 ```
-
-## Configuration
-
-The scraper requires valid RS Components session cookies.
-
-Store the cookies as a JSON string in your `.env` file:
-
-```env
-RS_COOKIES='{"cookie_name":"cookie_value"}'
-```
-
-The scraper loads the environment variables using `python-dotenv`, converts the cookie string into a Python dictionary using `json.loads()`, and updates the asynchronous session's cookie jar.
 
 ## Usage
 
@@ -150,10 +127,8 @@ sensors.csv
 ## Notes
 
 - The scraper targets RS Components UK's GraphQL endpoint.
-- The category being scraped is determined by the GraphQL query variables.
-- The current configuration targets the Sensors category.
-- Session cookies may expire and require refreshing. If requests start failing, grab fresh ones.
+- The category being scraped is determined by the API.
+- The scraper currently targets the Sensors category.
 - HTTP failures, including intermittent 502 responses, are handled through automatic retries.
 - The scraper uses concurrent requests to improve extraction efficiency while controlling request frequency.
-- `.env` and all CSV/JSON files are gitignored. Don't commit your cookies.
 - Check the site's terms before scraping at scale.
